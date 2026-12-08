@@ -107,9 +107,34 @@ Check `Magic = 0x31545247` (`GRT1`), `Version = 1`, `HeaderSize = 48`, and
 `StructSize = 216`. Consumers should honor `FrameValid`, `OutputActive`, and
 `Stale`, and also implement their own timeout if the game process exits.
 
+## Diagnostics
+
+If the rig doesn't move and `validSamples` stays at 0, the status file
+(`galactic_racer_motion_status.json`, written once per second in the UEVR
+profile) says why:
+
+| Field | Meaning |
+| --- | --- |
+| `stage` | The check the last sample failed: `ok`, `no_pawn`, `no_vehiclepawn_class`, `pawn_not_vehiclepawn`, `no_vehiclestate_property`, `vehiclestate_null`, `vehiclestate_not_valid`, `velocity_layout`, `transform_layout`, `read_failed` or `exception` |
+| `stageCounts` | How many samples ended at each stage |
+| `detail` | What reflection actually found: the pawn's class, how `VehicleState` is stored, the `Valid` flag, and the type and size of `Velocity`, `AngularVelocity` and `VehicleTransform` |
+| `control` | `InputMode`, `InputSource` and `IsLocallyControlled`. These explain `FrameValid=1` with `OutputActive=0` (menus, AI control) |
+
+The same stage and detail go to UEVR's `log.txt` as a `[GR Motion] sample stage:`
+line whenever the stage changes.
+
+The sampler also tolerates likely layout changes between game builds:
+- the vehicle being one reference away from the possessed pawn (on the pawn or the
+  player controller);
+- `VehicleState` stored inline as a struct instead of as an object;
+- float or double numeric fields;
+- the `Valid` flag being renamed or missing (non-finite values and invalid
+  rotations are still rejected).
+
 ## Build and installation
 
-With Visual Studio C++ and its CMake component installed:
+With Visual Studio C++ and either its CMake component or a standalone CMake 3.20+
+on `PATH` installed:
 
 ```powershell
 .\Build.ps1

@@ -4,8 +4,13 @@ $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\v
 $installation=& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if(-not $installation){throw 'Visual Studio with C++ tools is required.'}
 $cmake=Join-Path $installation 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
+if(-not(Test-Path -LiteralPath $cmake)){
+    # Fall back to a standalone CMake on PATH (cmake.org installer, winget Kitware.CMake).
+    $onPath=Get-Command cmake.exe -ErrorAction SilentlyContinue
+    if(-not $onPath){throw 'Install the Visual Studio CMake component, or CMake 3.20+ on PATH.'}
+    $cmake=$onPath.Source
+}
 $ctest=Join-Path (Split-Path $cmake) 'ctest.exe'
-if(-not(Test-Path -LiteralPath $cmake)){throw 'Install the Visual Studio CMake component.'}
 $version=& $cmake --version
 $installationVersion=& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationVersion
 $generator=if([version]$installationVersion -ge [version]'18.0'){'Visual Studio 18 2026'}else{'Visual Studio 17 2022'}
